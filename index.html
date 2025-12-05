@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>JWAT User Manager</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root {
+      --primary:#0d6efd;
+      --primary-d:#0b5ed7;
+      --danger:#dc3545;
+      --danger-d:#b02a37;
+      --warning:#ffc107;
+      --warning-d:#d39e00;
+      --bg:#f8f9fa;
+      --card:#ffffff;
+      --text:#212529;
+      --muted:#6c757d;
+      --border:#e9ecef;
+      --radius:10px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      margin: 0;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    .app-title {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .app-title h1 { font-size: 22px; margin: 0; }
+    .nav {
+      display: flex; gap: 8px; flex-wrap: wrap;
+      margin: 8px 0 20px;
+    }
+    .tab {
+      padding: 8px 14px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: 8px;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .tab.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 720px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .card h3 {
+      margin: 0 0 12px;
+      font-size: 18px;
+    }
+    .field { margin-bottom: 10px; }
+    .label { font-size: 12px; color: var(--muted); margin-bottom: 6px; display:block; }
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      outline: none;
+      background: #fff;
+    }
+    .actions { display: flex; gap: 10px; margin-top: 8px; }
+    button {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .btn-primary { background: var(--primary); color:#fff; }
+    .btn-primary:hover { background: var(--primary-d); }
+    .btn-danger { background: var(--danger); color:#fff; }
+    .btn-danger:hover { background: var(--danger-d); }
+    .btn-warning { background: var(--warning); color:#000; }
+    .btn-warning:hover { background: var(--warning-d); color:#000; }
+    .user-box {
+      padding: 12px;
+      background: #f1f3f5;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .user-header { display:flex; justify-content:space-between; align-items:center; }
+    .user-name { font-weight:700; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .list {
+      display: grid; gap: 12px;
+    }
+    .empty { color: var(--muted); font-style: italic; }
+    .divider { height: 1px; background: var(--border); margin: 16px 0; }
+    .status { margin-top:8px; font-size:12px; color: var(--muted); }
+    .hidden { display: none; }
+    .toast {
+      position: fixed; right: 16px; bottom: 16px;
+      background: var(--card); color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 12px; border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.08);
+      z-index: 1000;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="app-title">
+      <h1>JWAT — User Manager</h1>
+    </div>
+
+    <div class="nav">
+      <button class="tab active" data-tab="create">Create</button>
+      <button class="tab" data-tab="view">View</button>
+      <button class="tab" data-tab="update">Update</button>
+      <button class="tab" data-tab="list">List</button>
+    </div>
+
+    <div id="panel-create" class="card">
+      <h3>Create User</h3>
+      <div class="field">
+        <span class="label">Name</span>
+        <input id="name" placeholder="e.g., Jane Doe">
+      </div>
+      <div class="field">
+        <span class="label">Age</span>
+        <input id="age" placeholder="e.g., 28" type="number" min="0">
+      </div>
+      <div class="field">
+        <span class="label">Email</span>
+        <input id="email" placeholder="e.g., jane@doe.com" type="email">
+      </div>
+      <div class="actions">
+        <button class="btn-primary" onclick="createUser()">Create</button>
+        <span id="createStatus" class="status"></span>
+      </div>
+    </div>
+
+    <div id="panel-view" class="card hidden">
+      <h3>View User</h3>
+      <div class="grid-2">
+        <div>
+          <div class="field">
+            <span class="label">User ID</span>
+            <input id="viewUserId" placeholder="Enter user ID">
+          </div>
+          <div class="actions">
+            <button class="btn-primary" onclick="viewUserById()">View</button>
+            <span id="viewStatus" class="status"></span>
+          </div>
+        </div>
+        <div>
+          <div id="userDetail" class="user-box empty">No user loaded yet.</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="panel-update" class="card hidden">
+      <h3>Update User</h3>
+      <div class="grid-2">
+        <div>
+          <div class="field">
+            <span class="label">Selected User</span>
+            <div id="selectedUser" class="user-box empty">Pick a user from the list tab, or use View.</div>
+          </div>
+        </div>
+        <div>
+          <div id="updateForm" class="">
+            <div class="field">
+              <span class="label">Name</span>
+              <input id="editName" placeholder="Name">
+            </div>
+            <div class="field">
+              <span class="label">Age</span>
+              <input id="editAge" placeholder="Age" type="number" min="0">
+            </div>
+            <div class="field">
+              <span class="label">Email</span>
+              <input id="editEmail" placeholder="Email" type="email">
+            </div>
+            <div class="actions">
+              <button class="btn-warning" onclick="saveUpdate()">Save Changes</button>
+              <span id="updateStatus" class="status"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="panel-list" class="card hidden">
+      <h3>All Users</h3>
+      <div class="actions">
+        <button class="btn-primary" onclick="getUsers()">Refresh</button>
+        <span id="listStatus" class="status"></span>
+      </div>
+      <div class="divider"></div>
+      <div id="users" class="list"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const API = "http://localhost:3000/api/users";
+    let editingId = null;
+
+    // Tabs
+    const tabs = document.querySelectorAll(".tab");
+    const panels = {
+      create: document.getElementById("panel-create"),
+      view: document.getElementById("panel-view"),
+      update: document.getElementById("panel-update"),
+      list: document.getElementById("panel-list"),
+    };
+    tabs.forEach(t => t.addEventListener("click", () => {
+      tabs.forEach(x => x.classList.remove("active"));
+      t.classList.add("active");
+      const key = t.dataset.tab;
+      Object.entries(panels).forEach(([k, el]) => {
+        el.classList.toggle("hidden", k !== key);
+      });
+    }));
+
+    // Toast helper
+    function toast(msg, type="info") {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 1800);
+    }
+
+    // List flow
+    async function getUsers() {
+      const status = document.getElementById("listStatus");
+      const usersDiv = document.getElementById("users");
+      status.textContent = "Loading…";
+      usersDiv.innerHTML = "";
+      try {
+        const res = await fetch(API);
+        const data = await res.json();
+        const users = data?.data ?? [];
+        if (!users.length) {
+          usersDiv.innerHTML = "<div class='user-box empty'>No users found.</div>";
+          status.textContent = "";
+          return;
+        }
+        users.forEach(u => {
+          const card = document.createElement("div");
+          card.className = "user-box";
+          card.innerHTML = `
+            <div class="user-header">
+              <div>
+                <span class="user-name">${u.name}</span>
+                <span class="muted"> • ${u.age}</span><br>
+                <span class="muted">${u.email}</span>
+              </div>
+              <div class="actions">
+                <button class="btn-warning" onclick="prefillUpdate(${u.id}, '${escapeHtml(u.name)}', ${u.age}, '${escapeHtml(u.email)}')">Edit</button>
+                <button class="btn-danger" onclick="deleteUser(${u.id})">Delete</button>
+              </div>
+            </div>
+          `;
+          usersDiv.appendChild(card);
+        });
+        status.textContent = "";
+      } catch (e) {
+        usersDiv.innerHTML = "<div class='user-box empty'>Error loading users.</div>";
+        status.textContent = "";
+      }
+    }
+
+    // Create flow
+    async function createUser() {
+      const status = document.getElementById("createStatus");
+      const nameInput = document.getElementById("name");
+      const ageInput = document.getElementById("age");
+      const emailInput = document.getElementById("email");
+
+      const user = {
+        name: nameInput.value.trim(),
+        age: Number(ageInput.value),
+        email: emailInput.value.trim()
+      };
+      if (!user.name || !user.email || isNaN(user.age)) {
+        status.textContent = "Please fill all fields correctly.";
+        return;
+      }
+
+      status.textContent = "Creating…";
+      try {
+        const res = await fetch(API, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(user)
+        });
+        if (!res.ok) throw new Error("Create failed");
+        toast("User created!");
+        nameInput.value = "";
+        ageInput.value = "";
+        emailInput.value = "";
+        status.textContent = "";
+        getUsers();
+        // switch to list tab
+        document.querySelector('.tab[data-tab="list"]').click();
+      } catch (e) {
+        status.textContent = "Error creating user.";
+      }
+    }
+
+    // Delete flow
+    async function deleteUser(id) {
+      const status = document.getElementById("listStatus");
+      status.textContent = "Deleting…";
+      try {
+        const res = await fetch(`${API}/${id}`, { method: "DELETE" });
+        if (!res.ok) throw new Error("Delete failed");
+        toast("User deleted!");
+        getUsers();
+        status.textContent = "";
+      } catch (e) {
+        status.textContent = "Error deleting user.";
+      }
+    }
+
+    // Update flow
+    function prefillUpdate(id, name, age, email) {
+      editingId = id;
+      document.getElementById("selectedUser").classList.remove("empty");
+      document.getElementById("selectedUser").innerHTML = `
+        <strong>${name}</strong> (${age})<br>${email}
+      `;
+      document.getElementById("editName").value = name;
+      document.getElementById("editAge").value = age;
+      document.getElementById("editEmail").value = email;
+      // switch to update tab
+      document.querySelector('.tab[data-tab="update"]').click();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function saveUpdate() {
+      const status = document.getElementById("updateStatus");
+      if (!editingId) {
+        status.textContent = "No user selected.";
+        return;
+      }
+      const updatedUser = {
+        name: document.getElementById("editName").value.trim(),
+        age: Number(document.getElementById("editAge").value),
+        email: document.getElementById("editEmail").value.trim()
+      };
+      if (!updatedUser.name || !updatedUser.email || isNaN(updatedUser.age)) {
+        status.textContent = "Please fill all fields correctly.";
+        return;
+      }
+      status.textContent = "Saving…";
+      try {
+        const res = await fetch(`${API}/${editingId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(updatedUser)
+        });
+        if (!res.ok) throw new Error("Update failed");
+        toast("User updated!");
+        editingId = null;
+
+        // Reset selected user box
+        const selectedEl = document.getElementById("selectedUser");
+        selectedEl.classList.add("empty");
+        selectedEl.textContent = "Pick a user from the list tab, or use View.";
+
+        // Clear update inputs
+        document.getElementById("editName").value = "";
+        document.getElementById("editAge").value = "";
+        document.getElementById("editEmail").value = "";
+        document.getElementById("updateStatus").textContent = "";
+
+        // Refresh list and switch to list tab
+        getUsers();
+        document.querySelector('.tab[data-tab="list"]').click();
+      } catch (e) {
+        status.textContent = "Error updating user.";
+      }
+    }
+
+    // View flow
+    async function viewUserById() {
+      const id = document.getElementById("viewUserId").value.trim();
+      const detailDiv = document.getElementById("userDetail");
+      const status = document.getElementById("viewStatus");
+      detailDiv.classList.remove("empty");
+      detailDiv.innerHTML = "";
+      if (!id) {
+        detailDiv.classList.add("empty");
+        detailDiv.textContent = "Please enter a user ID.";
+        return;
+      }
+      status.textContent = "Loading…";
+      try {
+        const res = await fetch(`${API}/${id}`);
+        const data = await res.json();
+        if (res.ok && data?.data) {
+          const u = data.data;
+          detailDiv.innerHTML = `
+            <div class="user-header">
+              <div>
+                <span class="user-name">${escapeHtml(u.name)}</span>
+                <span class="muted"> • ${u.age}</span><br>
+                <span class="muted">${escapeHtml(u.email)}</span>
+              </div>
+              <div class="actions">
+                <button class="btn-warning" onclick="prefillUpdate(${u.id}, '${escapeHtml(u.name)}', ${u.age}, '${escapeHtml(u.email)}')">Edit</button>
+                <button class="btn-danger" onclick="deleteUser(${u.id})">Delete</button>
+              </div>
+            </div>
+          `;
+        } else {
+          detailDiv.classList.add("empty");
+          detailDiv.textContent = "User not found.";
+        }
+        status.textContent = "";
+      } catch (e) {
+        detailDiv.classList.add("empty");
+        detailDiv.textContent = "Error fetching user.";
+        status.textContent = "";
+      }
+    }
+
+    // utils
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // initial
+    document.addEventListener("DOMContentLoaded", () => {
+      getUsers(); // load list initially
+      document.querySelector('.tab[data-tab="list"]').click(); // start at list
+    });
+  </script>
+</body>
+</html>
